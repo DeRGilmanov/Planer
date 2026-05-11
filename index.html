@@ -1,701 +1,614 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, user-scalable=yes"
-    />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Финпланер | Облачная синхронизация</title>
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <style>
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-      body {
-        background: linear-gradient(145deg, #eef2f7 0%, #dce4ec 100%);
-        font-family:
-          "Inter",
-          system-ui,
-          -apple-system,
-          "Segoe UI",
-          Roboto,
-          sans-serif;
-        padding: 2rem 1.5rem;
-        color: #1a2c3e;
-      }
-
-      .container {
-        max-width: 1400px;
-        margin: 0 auto;
-      }
-
-      .hero {
-        text-align: center;
-        margin-bottom: 2rem;
-      }
-
-      .hero h1 {
-        font-size: 2.2rem;
-        font-weight: 700;
-        background: linear-gradient(135deg, #1f4e6e, #2e7a5e);
-        background-clip: text;
-        -webkit-background-clip: text;
-        color: transparent;
-      }
-
-      .sync-status {
-        display: inline-block;
-        background: #f1f5f9;
-        padding: 0.3rem 1rem;
-        border-radius: 30px;
-        font-size: 0.8rem;
-        margin-top: 0.5rem;
-      }
-
-      .sync-status.synced {
-        background: #22c55e20;
-        color: #166534;
-      }
-      .sync-status.waiting {
-        background: #fef3c7;
-        color: #92400e;
-      }
-      .sync-status.error {
-        background: #fee2e2;
-        color: #991b1b;
-      }
-
-      .section-card {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(2px);
-        border-radius: 1.5rem;
-        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.15);
-        padding: 1.5rem;
-        margin-bottom: 2rem;
-        border: 1px solid rgba(255, 255, 245, 0.8);
-      }
-
-      .section-title {
-        font-size: 1.6rem;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 1.2rem;
-        padding-left: 20px;
-        border-left: 6px solid;
-      }
-
-      .title-personal {
-        border-left-color: #3b82f6;
-      }
-      .title-mortgage {
-        border-left-color: #f39c12;
-      }
-
-      .goals-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 1.2rem;
-      }
-
-      .goal-card {
-        background: white;
-        border-radius: 1.2rem;
-        padding: 1.2rem;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-        transition: all 0.2s;
-        border: 1px solid #e2e8f0;
-      }
-
-      .goal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 12px;
-      }
-
-      .goal-name {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #1e4a6e;
-      }
-
-      .goal-stats {
-        display: flex;
-        gap: 15px;
-        font-size: 0.85rem;
-        color: #4a627a;
-      }
-
-      .progress-section {
-        margin: 12px 0;
-      }
-
-      .progress-bar-container {
-        background-color: #e2e8f0;
-        border-radius: 30px;
-        height: 1rem;
-        overflow: hidden;
-        margin: 8px 0;
-      }
-
-      .progress-fill {
-        background: linear-gradient(90deg, #3b82f6, #60a5fa);
-        width: 0%;
-        height: 100%;
-        transition: width 0.3s;
-        border-radius: 30px;
-      }
-
-      .mortgage-fill {
-        background: linear-gradient(90deg, #f59e0b, #fbbf24);
-      }
-
-      .amount-row {
-        display: flex;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin: 10px 0;
-        font-size: 0.9rem;
-      }
-
-      .add-payment {
-        display: flex;
-        gap: 8px;
-        margin-top: 12px;
-        flex-wrap: wrap;
-        align-items: center;
-      }
-
-      .add-payment input {
-        padding: 8px 12px;
-        border: 1px solid #cbd5e1;
-        border-radius: 30px;
-        font-size: 0.9rem;
-        flex: 1;
-        min-width: 120px;
-      }
-
-      .add-payment button {
-        background: #2c7a5e;
-        color: white;
-        border: none;
-        padding: 8px 18px;
-        border-radius: 30px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: 0.1s;
-      }
-
-      .add-payment button:hover {
-        background: #1f5a44;
-      }
-
-      .history-log {
-        margin-top: 15px;
-        font-size: 0.75rem;
-        color: #5b7a8c;
-        max-height: 200px;
-        overflow-y: auto;
-        border-top: 1px solid #e2e8f0;
-        padding-top: 8px;
-      }
-
-      .history-entry {
-        padding: 6px 0;
-        border-bottom: 1px dashed #e2e8f0;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-
-      .history-info {
-        font-family: monospace;
-        flex: 1;
-      }
-
-      .history-actions {
-        display: flex;
-        gap: 6px;
-      }
-
-      .edit-btn,
-      .delete-btn {
-        background: none;
-        border: none;
-        cursor: pointer;
-        font-size: 1rem;
-        padding: 4px 8px;
-        border-radius: 20px;
-        transition: 0.1s;
-      }
-
-      .edit-btn {
-        color: #3b82f6;
-      }
-
-      .edit-btn:hover {
-        background: #dbeafe;
-      }
-
-      .delete-btn {
-        color: #ef4444;
-      }
-
-      .delete-btn:hover {
-        background: #fee2e2;
-      }
-
-      .reset-btn {
-        background: #94a3b8;
-        margin-left: 8px;
-      }
-
-      .reset-btn:hover {
-        background: #64748b;
-      }
-
-      .total-info {
-        background: #f1f5f9;
-        border-radius: 1rem;
-        padding: 1rem;
-        margin-top: 1rem;
-      }
-
-      .status-badge {
-        display: inline-block;
-        padding: 4px 12px;
-        border-radius: 30px;
-        font-size: 0.75rem;
-        font-weight: 600;
-      }
-
-      .completed {
-        background: #22c55e20;
-        color: #166534;
-      }
-
-      .in-progress {
-        background: #fef3c7;
-        color: #92400e;
-      }
-
-      .edit-form {
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        flex: 1;
-      }
-
-      .edit-form input {
-        padding: 4px 8px;
-        border: 1px solid #cbd5e1;
-        border-radius: 20px;
-        width: 100px;
-        font-size: 0.75rem;
-      }
-
-      .edit-form button {
-        padding: 4px 10px;
-        font-size: 0.7rem;
-      }
-
-      @media (max-width: 700px) {
         body {
-          padding: 1rem;
+            background: linear-gradient(145deg, #eef2f7 0%, #dce4ec 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1a2c3e;
         }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .hero h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1F4E6E, #2E7A5E);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .sync-status {
+            display: inline-block;
+            background: #f1f5f9;
+            padding: 0.3rem 1rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+
+        .sync-status.synced { background: #22c55e20; color: #166534; }
+        .sync-status.waiting { background: #fef3c7; color: #92400e; }
+        .sync-status.error { background: #fee2e2; color: #991b1b; }
+
+        .section-card {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(2px);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.15);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255,255,245,0.8);
+        }
+
+        .section-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 1.2rem;
+            padding-left: 20px;
+            border-left: 6px solid;
+        }
+
+        .title-personal { border-left-color: #3b82f6; }
+        .title-mortgage { border-left-color: #f39c12; }
+
+        .goals-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .goal-card {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 1.2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+        }
+
         .goal-header {
-          flex-direction: column;
-          align-items: flex-start;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
         }
+
+        .goal-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1e4a6e;
+        }
+
+        .goal-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85rem;
+            color: #4a627a;
+        }
+
+        .progress-section {
+            margin: 12px 0;
+        }
+
+        .progress-bar-container {
+            background-color: #e2e8f0;
+            border-radius: 30px;
+            height: 1rem;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #3b82f6, #60a5fa);
+            width: 0%;
+            height: 100%;
+            transition: width 0.3s;
+            border-radius: 30px;
+        }
+
+        .mortgage-fill {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+        }
+
+        .amount-row {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 10px 0;
+            font-size: 0.9rem;
+        }
+
+        .add-payment {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .add-payment input {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .add-payment button {
+            background: #2c7a5e;
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .add-payment button:hover {
+            background: #1f5a44;
+        }
+
+        .history-log {
+            margin-top: 15px;
+            font-size: 0.75rem;
+            color: #5b7a8c;
+            max-height: 200px;
+            overflow-y: auto;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 8px;
+        }
+
         .history-entry {
-          flex-direction: column;
-          align-items: flex-start;
+            padding: 6px 0;
+            border-bottom: 1px dashed #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
         }
-      }
+
+        .history-info {
+            font-family: monospace;
+            flex: 1;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .edit-btn, .delete-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 4px 8px;
+            border-radius: 20px;
+            transition: 0.1s;
+        }
+
+        .edit-btn {
+            color: #3b82f6;
+        }
+
+        .edit-btn:hover {
+            background: #dbeafe;
+        }
+
+        .delete-btn {
+            color: #ef4444;
+        }
+
+        .delete-btn:hover {
+            background: #fee2e2;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .completed {
+            background: #22c55e20;
+            color: #166534;
+        }
+
+        .in-progress {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .edit-form {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex: 1;
+        }
+
+        .edit-form input {
+            padding: 4px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 20px;
+            width: 100px;
+            font-size: 0.75rem;
+        }
+
+        .edit-form button {
+            padding: 4px 10px;
+            font-size: 0.7rem;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 1rem; }
+            .goal-header { flex-direction: column; align-items: flex-start; }
+            .history-entry { flex-direction: column; align-items: flex-start; }
+        }
     </style>
-  </head>
-  <body>
-    <div class="container">
-      <div class="hero">
+</head>
+<body>
+<div class="container">
+    <div class="hero">
         <h1>💰 Интерактивный планер накоплений</h1>
-        <p>
-          ✏️ Редактируй и удаляй любые внесённые суммы — облачная синхронизация
-        </p>
-        <div id="syncStatus" class="sync-status waiting">
-          ⏳ Подключение к облаку...
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title title-personal">
-          🎯 Этап 1: Личные цели (30 000 ₽/мес — плановый темп)
-        </div>
-        <div class="goals-grid" id="personalGoalsContainer"></div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title title-mortgage">
-          🏠 Этап 2: Ипотека вдвоём (60 000 ₽/мес — плановый темп)
-        </div>
-        <div class="goals-grid" id="mortgageContainer"></div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title" style="border-left-color: #8b5cf6">
-          📊 Общая сводка и план по датам
-        </div>
-        <div id="globalSummary"></div>
-        <div
-          style="margin-top: 1rem; display: flex; gap: 10px; flex-wrap: wrap"
-        >
-          <button
-            id="globalReset"
-            style="
-              background: #ef4444;
-              color: white;
-              border: none;
-              padding: 8px 20px;
-              border-radius: 30px;
-              cursor: pointer;
-            "
-          >
-            🔄 Сбросить все накопления
-          </button>
-          <span style="font-size: 0.8rem; color: #475569; align-self: center"
-            >✅ Данные синхронизируются через облако</span
-          >
-        </div>
-      </div>
+        <p>✏️ Редактируй и удаляй любые внесённые суммы — облачная синхронизация</p>
+        <div id="syncStatus" class="sync-status waiting">⏳ Подключение к облаку...</div>
     </div>
 
-    <script>
-      // ========== ТВОЙ FIREBASE CONFIG ==========
-      const firebaseConfig = {
+    <div class="section-card">
+        <div class="section-title title-personal">
+            🎯 Этап 1: Личные цели (30 000 ₽/мес — плановый темп)
+        </div>
+        <div class="goals-grid" id="personalGoalsContainer"></div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title title-mortgage">
+            🏠 Этап 2: Ипотека вдвоём (60 000 ₽/мес — плановый темп)
+        </div>
+        <div class="goals-grid" id="mortgageContainer"></div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title" style="border-left-color: #8b5cf6;">
+            📊 Общая сводка и план по датам
+        </div>
+        <div id="globalSummary"></div>
+        <div style="margin-top: 1rem; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button id="globalReset" style="background:#ef4444; color:white; border:none; padding:8px 20px; border-radius:30px; cursor:pointer;">🔄 Сбросить все накопления</button>
+            <span style="font-size:0.8rem; color:#475569; align-self:center;">✅ Данные синхронизируются через облако</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== ТВОЙ FIREBASE CONFIG ==========
+    const firebaseConfig = {
         apiKey: "AIzaSyBYO1SqbWyiteKA6RD2Oy0bfcMsM16gk8E",
         authDomain: "planer-7f4c9.firebaseapp.com",
-        databaseURL:
-          "https://planer-7f4c9-default-rtdb.europe-west1.firebasedatabase.app",
+        databaseURL: "https://planer-7f4c9-default-rtdb.europe-west1.firebasedatabase.app",
         projectId: "planer-7f4c9",
         storageBucket: "planer-7f4c9.firebasestorage.app",
         messagingSenderId: "203289771636",
         appId: "1:203289771636:web:80d32e1a3bd0abc7f61b21",
-        measurementId: "G-2F73HQKMQ8",
-      };
+        measurementId: "G-2F73HQKMQ8"
+    };
 
-      // ========== НАСТРОЙКИ ЦЕЛЕЙ ==========
-      const PERSONAL_MONTHLY_PLAN = 30000;
-      const MORTGAGE_MONTHLY_PLAN = 60000;
-      const START_DATE = new Date(2026, 8, 1);
+    // ========== НАСТРОЙКИ ЦЕЛЕЙ ==========
+    const PERSONAL_MONTHLY_PLAN = 30000;
+    const MORTGAGE_MONTHLY_PLAN = 60000;
+    const START_DATE = new Date(2026, 8, 1);
 
-      const personalGoalsData = [
-        { id: "dispanser", name: "🩺 Диспансеризация", total: 110000 },
-        { id: "magistr", name: "🎓 Магистратура", total: 150000 },
-        { id: "qa", name: "🧪 QA-курсы", total: 150000 },
-        { id: "vacation", name: "✈️ Отпуск", total: 300000 },
-      ];
+    const personalGoalsData = [
+        { id: 'dispanser', name: '🩺 Диспансеризация', total: 110000 },
+        { id: 'magistr', name: '🎓 Магистратура', total: 150000 },
+        { id: 'qa', name: '🧪 QA-курсы', total: 150000 },
+        { id: 'vacation', name: '✈️ Отпуск', total: 300000 }
+    ];
 
-      const mortgageGoal = {
-        id: "mortgage",
-        name: "🏡 Первоначальный взнос на ипотеку",
-        total: 1500000,
-      };
+    const mortgageGoal = { id: 'mortgage', name: '🏡 Первоначальный взнос на ипотеку', total: 1500000 };
 
-      // Глобальные переменные
-      let db = null;
-      let personalStore = {};
-      let mortgageStore = { saved: 0, history: [] };
-      let editingMode = {};
+    // Глобальные переменные
+    let db = null;
+    let personalStore = {};
+    let mortgageStore = { saved: 0, history: [] };
+    let editingMode = {};
+    let isFirebaseReady = false;
 
-      // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
-      function getTodayString() {
+    // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
+    function getTodayString() {
         const d = new Date();
-        return `${d.toLocaleDateString("ru")} ${d.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" })}`;
-      }
+        return `${d.toLocaleDateString('ru')} ${d.toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'})}`;
+    }
 
-      function formatCurrency(amount) {
-        return Math.round(amount).toLocaleString("ru") + " ₽";
-      }
+    function formatCurrency(amount) {
+        return Math.round(amount).toLocaleString('ru') + ' ₽';
+    }
 
-      function formatDate(date) {
-        if (!date) return "—";
-        return date.toLocaleDateString("ru", {
-          month: "long",
-          year: "numeric",
-          day: "numeric",
-        });
-      }
+    function formatDate(date) {
+        if (!date) return '—';
+        return date.toLocaleDateString('ru', { month: 'long', year: 'numeric', day: 'numeric' });
+    }
 
-      // ========== РАБОТА С FIREBASE ==========
-      async function saveToFirebase() {
+    // ========== РАБОТА С FIREBASE ==========
+    async function saveToFirebase() {
+        if (!db || !isFirebaseReady) {
+            console.log('Firebase не готов, пропускаем сохранение');
+            return;
+        }
+        try {
+            await db.ref('personalData').set(personalStore);
+            await db.ref('mortgageData').set(mortgageStore);
+            document.getElementById('syncStatus').innerHTML = '✅ Синхронизировано ☁️';
+            document.getElementById('syncStatus').className = 'sync-status synced';
+        } catch(e) {
+            console.error('Ошибка сохранения', e);
+            document.getElementById('syncStatus').innerHTML = '❌ Ошибка синхронизации';
+            document.getElementById('syncStatus').className = 'sync-status error';
+        }
+    }
+
+    async function loadFromFirebase() {
         if (!db) return;
         try {
-          await db.ref("personalData").set(personalStore);
-          await db.ref("mortgageData").set(mortgageStore);
-          document.getElementById("syncStatus").innerHTML =
-            "✅ Синхронизировано ☁️";
-          document.getElementById("syncStatus").className =
-            "sync-status synced";
-        } catch (e) {
-          console.error("Ошибка сохранения", e);
-          document.getElementById("syncStatus").innerHTML =
-            "❌ Ошибка синхронизации";
-          document.getElementById("syncStatus").className = "sync-status error";
+            const personalSnap = await db.ref('personalData').get();
+            const mortgageSnap = await db.ref('mortgageData').get();
+            
+            if (personalSnap.exists()) {
+                personalStore = personalSnap.val();
+            } else {
+                personalStore = {};
+                personalGoalsData.forEach(g => { personalStore[g.id] = { saved: 0, history: [] }; });
+            }
+            
+            if (mortgageSnap.exists()) {
+                mortgageStore = mortgageSnap.val();
+            } else {
+                mortgageStore = { saved: 0, history: [] };
+            }
+            
+            isFirebaseReady = true;
+            renderAll();
+            document.getElementById('syncStatus').innerHTML = '✅ Данные загружены ☁️';
+            document.getElementById('syncStatus').className = 'sync-status synced';
+        } catch(e) {
+            console.error('Ошибка загрузки', e);
+            document.getElementById('syncStatus').innerHTML = '❌ Ошибка загрузки';
+            document.getElementById('syncStatus').className = 'sync-status error';
         }
-      }
+    }
 
-      async function loadFromFirebase() {
-        if (!db) return;
-        try {
-          const personalSnap = await db.ref("personalData").get();
-          const mortgageSnap = await db.ref("mortgageData").get();
-
-          if (personalSnap.exists()) {
-            personalStore = personalSnap.val();
-          } else {
-            personalStore = {};
-            personalGoalsData.forEach((g) => {
-              personalStore[g.id] = { saved: 0, history: [] };
-            });
-          }
-
-          if (mortgageSnap.exists()) {
-            mortgageStore = mortgageSnap.val();
-          } else {
-            mortgageStore = { saved: 0, history: [] };
-          }
-
-          renderAll();
-          document.getElementById("syncStatus").innerHTML =
-            "✅ Данные загружены ☁️";
-          document.getElementById("syncStatus").className =
-            "sync-status synced";
-        } catch (e) {
-          console.error("Ошибка загрузки", e);
-          document.getElementById("syncStatus").innerHTML =
-            "❌ Ошибка загрузки";
-          document.getElementById("syncStatus").className = "sync-status error";
-        }
-      }
-
-      // ========== ОПЕРАЦИИ С НАКОПЛЕНИЯМИ ==========
-      function recalculateSavedFromHistory(goalId, isMortgage = false) {
+    // ========== ОПЕРАЦИИ С НАКОПЛЕНИЯМИ ==========
+    function recalculateSavedFromHistory(goalId, isMortgage = false) {
         if (isMortgage) {
-          const total = mortgageStore.history.reduce(
-            (sum, entry) => sum + entry.amount,
-            0,
-          );
-          mortgageStore.saved = Math.min(total, mortgageGoal.total);
+            const total = mortgageStore.history.reduce((sum, entry) => sum + entry.amount, 0);
+            mortgageStore.saved = Math.min(total, mortgageGoal.total);
         } else {
-          const total = (personalStore[goalId]?.history || []).reduce(
-            (sum, entry) => sum + entry.amount,
-            0,
-          );
-          if (personalStore[goalId]) {
-            personalStore[goalId].saved = Math.min(
-              total,
-              personalGoalsData.find((g) => g.id === goalId).total,
-            );
-          }
+            const total = (personalStore[goalId]?.history || []).reduce((sum, entry) => sum + entry.amount, 0);
+            if (personalStore[goalId]) {
+                personalStore[goalId].saved = Math.min(total, personalGoalsData.find(g => g.id === goalId).total);
+            }
         }
         saveToFirebase();
-      }
+    }
 
-      window.addPersonalPayment = async (goalId, amount) => {
-        if (!db) {
-          alert("Нет подключения к БД");
-          return false;
+    window.addPersonalPayment = async function(goalId) {
+        const input = document.getElementById(`amount-${goalId}`);
+        const amount = parseFloat(input.value);
+        
+        if (!amount || amount <= 0) {
+            alert('Введите корректную сумму (больше 0)');
+            return false;
         }
-        if (amount <= 0 || isNaN(amount)) return false;
-        const goal = personalGoalsData.find((g) => g.id === goalId);
+        
+        if (!db) {
+            alert('Нет подключения к Firebase. Проверьте интернет и правила БД.');
+            return false;
+        }
+        
+        const goal = personalGoalsData.find(g => g.id === goalId);
         if (!goal) return false;
+        
         const currentSaved = personalStore[goalId]?.saved || 0;
         if (currentSaved >= goal.total) {
-          alert(`Цель "${goal.name}" уже достигнута!`);
-          return false;
+            alert(`Цель "${goal.name}" уже достигнута!`);
+            return false;
         }
+        
         const entry = {
-          id: Date.now() + Math.random(),
-          amount: amount,
-          date: getTodayString(),
+            id: Date.now() + Math.random(),
+            amount: amount,
+            date: getTodayString()
         };
-        if (!personalStore[goalId])
-          personalStore[goalId] = { saved: 0, history: [] };
+        
+        if (!personalStore[goalId]) personalStore[goalId] = { saved: 0, history: [] };
         personalStore[goalId].history.unshift(entry);
         recalculateSavedFromHistory(goalId, false);
+        
+        input.value = '';
         renderAll();
         return true;
-      };
+    };
 
-      window.addMortgagePayment = async (amount) => {
+    window.addMortgagePayment = async function() {
+        const input = document.getElementById('mortgage-amount');
+        const amount = parseFloat(input.value);
+        
+        if (!amount || amount <= 0) {
+            alert('Введите корректную сумму (больше 0)');
+            return false;
+        }
+        
         if (!db) {
-          alert("Нет подключения к БД");
-          return false;
+            alert('Нет подключения к Firebase. Проверьте интернет и правила БД.');
+            return false;
         }
-        if (amount <= 0 || isNaN(amount)) return false;
+        
         if (mortgageStore.saved >= mortgageGoal.total) {
-          alert("Цель по ипотеке уже достигнута!");
-          return false;
+            alert("Цель по ипотеке уже достигнута!");
+            return false;
         }
+        
         const entry = {
-          id: Date.now() + Math.random(),
-          amount: amount,
-          date: getTodayString(),
+            id: Date.now() + Math.random(),
+            amount: amount,
+            date: getTodayString()
         };
+        
         mortgageStore.history.unshift(entry);
         recalculateSavedFromHistory(null, true);
+        
+        input.value = '';
         renderAll();
         return true;
-      };
+    };
 
-      window.deleteHistoryEntry = async (
-        goalId,
-        entryId,
-        isMortgage = false,
-      ) => {
+    window.deleteHistoryEntry = async function(goalId, entryId, isMortgage = false) {
         if (!db) return;
-        if (isMortgage) {
-          mortgageStore.history = mortgageStore.history.filter(
-            (e) => e.id != entryId,
-          );
-          recalculateSavedFromHistory(null, true);
-        } else {
-          if (personalStore[goalId]) {
-            personalStore[goalId].history = personalStore[
-              goalId
-            ].history.filter((e) => e.id != entryId);
-            recalculateSavedFromHistory(goalId, false);
-          }
+        if (confirm('Удалить эту запись?')) {
+            if (isMortgage) {
+                mortgageStore.history = mortgageStore.history.filter(e => e.id != entryId);
+                recalculateSavedFromHistory(null, true);
+            } else {
+                if (personalStore[goalId]) {
+                    personalStore[goalId].history = personalStore[goalId].history.filter(e => e.id != entryId);
+                    recalculateSavedFromHistory(goalId, false);
+                }
+            }
+            renderAll();
         }
-        renderAll();
-      };
+    };
 
-      window.editHistoryEntry = async (
-        goalId,
-        entryId,
-        newAmount,
-        isMortgage = false,
-      ) => {
+    window.editHistoryEntry = async function(goalId, entryId, newAmount, isMortgage = false) {
         if (!db) return;
         if (newAmount <= 0 || isNaN(newAmount)) {
-          alert("Сумма должна быть больше 0");
-          return;
+            alert("Сумма должна быть больше 0");
+            return;
         }
         if (isMortgage) {
-          const entry = mortgageStore.history.find((e) => e.id == entryId);
-          if (entry) entry.amount = newAmount;
-          recalculateSavedFromHistory(null, true);
+            const entry = mortgageStore.history.find(e => e.id == entryId);
+            if (entry) entry.amount = newAmount;
+            recalculateSavedFromHistory(null, true);
         } else {
-          const entry = personalStore[goalId]?.history.find(
-            (e) => e.id == entryId,
-          );
-          if (entry) entry.amount = newAmount;
-          recalculateSavedFromHistory(goalId, false);
+            const entry = personalStore[goalId]?.history.find(e => e.id == entryId);
+            if (entry) entry.amount = newAmount;
+            recalculateSavedFromHistory(goalId, false);
         }
         renderAll();
-      };
+    };
 
-      window.startEdit = (goalId, entryId) => {
+    window.startEdit = function(goalId, entryId) {
         editingMode[`${goalId}_${entryId}`] = true;
         renderAll();
-      };
-
-      window.cancelEdit = (goalId, entryId) => {
+    };
+    
+    window.cancelEdit = function(goalId, entryId) {
         delete editingMode[`${goalId}_${entryId}`];
         renderAll();
-      };
-
-      window.saveEdit = async (goalId, entryId, isMortgage) => {
+    };
+    
+    window.saveEdit = async function(goalId, entryId, isMortgage) {
         const input = document.getElementById(`edit-${entryId}`);
         const newAmount = parseFloat(input.value);
         if (isNaN(newAmount) || newAmount <= 0) return;
         await editHistoryEntry(goalId, entryId, newAmount, isMortgage);
         delete editingMode[`${goalId}_${entryId}`];
-      };
+    };
 
-      // ========== РАСЧЁТ ВРЕМЕНИ ==========
-      function calculateRealisticTimeline() {
-        let remainingPersonal = personalGoalsData.map((goal) => ({
-          id: goal.id,
-          name: goal.name,
-          total: goal.total,
-          saved: personalStore[goal.id]?.saved || 0,
-          remaining: Math.max(
-            0,
-            goal.total - (personalStore[goal.id]?.saved || 0),
-          ),
+    window.resetGoal = async function(goalId, goalName) {
+        if (confirm(`Сбросить накопления для цели "${goalName}"?`)) {
+            personalStore[goalId] = { saved: 0, history: [] };
+            await saveToFirebase();
+            renderAll();
+        }
+    };
+
+    window.resetMortgage = async function() {
+        if (confirm('Сбросить все накопления на ипотеку?')) {
+            mortgageStore = { saved: 0, history: [] };
+            await saveToFirebase();
+            renderAll();
+        }
+    };
+
+    // ========== РАСЧЁТ ВРЕМЕНИ ==========
+    function calculateRealisticTimeline() {
+        let remainingPersonal = personalGoalsData.map(goal => ({
+            id: goal.id,
+            name: goal.name,
+            total: goal.total,
+            saved: personalStore[goal.id]?.saved || 0,
+            remaining: Math.max(0, goal.total - (personalStore[goal.id]?.saved || 0))
         }));
-
-        let mortgageRemaining = Math.max(
-          0,
-          mortgageGoal.total - mortgageStore.saved,
-        );
+        
+        let mortgageRemaining = Math.max(0, mortgageGoal.total - mortgageStore.saved);
         let currentDate = new Date(START_DATE);
         let stages = [];
-
+        
         for (let goal of remainingPersonal) {
-          if (goal.remaining <= 0) {
-            stages.push({
-              name: goal.name,
-              completed: true,
-              finishDate: currentDate,
-            });
-            continue;
-          }
-          const monthsNeeded = goal.remaining / PERSONAL_MONTHLY_PLAN;
-          const finishDate = new Date(currentDate);
-          finishDate.setMonth(currentDate.getMonth() + Math.ceil(monthsNeeded));
-          stages.push({
-            name: goal.name,
-            completed: false,
-            remaining: goal.remaining,
-            finishDate,
-          });
-          currentDate = finishDate;
+            if (goal.remaining <= 0) {
+                stages.push({ name: goal.name, completed: true, finishDate: currentDate });
+                continue;
+            }
+            const monthsNeeded = goal.remaining / PERSONAL_MONTHLY_PLAN;
+            const finishDate = new Date(currentDate);
+            finishDate.setMonth(currentDate.getMonth() + Math.ceil(monthsNeeded));
+            stages.push({ name: goal.name, completed: false, remaining: goal.remaining, finishDate });
+            currentDate = finishDate;
         }
-
+        
         if (mortgageRemaining > 0) {
-          const monthsNeeded = mortgageRemaining / MORTGAGE_MONTHLY_PLAN;
-          const finishDate = new Date(currentDate);
-          finishDate.setMonth(currentDate.getMonth() + Math.ceil(monthsNeeded));
-          stages.push({
-            name: mortgageGoal.name,
-            completed: false,
-            remaining: mortgageRemaining,
-            finishDate,
-            isMortgage: true,
-          });
+            const monthsNeeded = mortgageRemaining / MORTGAGE_MONTHLY_PLAN;
+            const finishDate = new Date(currentDate);
+            finishDate.setMonth(currentDate.getMonth() + Math.ceil(monthsNeeded));
+            stages.push({ name: mortgageGoal.name, completed: false, remaining: mortgageRemaining, finishDate, isMortgage: true });
         } else {
-          stages.push({
-            name: mortgageGoal.name,
-            completed: true,
-            finishDate: currentDate,
-          });
+            stages.push({ name: mortgageGoal.name, completed: true, finishDate: currentDate });
         }
         return stages;
-      }
+    }
 
-      // ========== ОТРИСОВКА ИСТОРИИ ==========
-      function renderHistory(historyArray, goalId, isMortgage = false) {
+    // ========== ОТРИСОВКА ИСТОРИИ ==========
+    function renderHistory(historyArray, goalId, isMortgage = false) {
         if (!historyArray || historyArray.length === 0) {
-          return '<div style="color:#aaa;">📭 История пуста. Добавьте первую сумму!</div>';
+            return '<div style="color:#aaa;">📭 История пуста. Добавьте первую сумму!</div>';
         }
-        return historyArray
-          .map((entry) => {
+        return historyArray.map(entry => {
             if (editingMode[`${goalId}_${entry.id}`]) {
-              return `
+                return `
                     <div class="history-entry">
                         <div class="edit-form">
                             <input type="number" id="edit-${entry.id}" value="${entry.amount}" step="100" min="1">
@@ -714,24 +627,23 @@
                     </div>
                 </div>
             `;
-          })
-          .join("");
-      }
+        }).join('');
+    }
 
-      // ========== ОСНОВНОЙ РЕНДЕР ==========
-      function renderPersonalGoals() {
-        const container = document.getElementById("personalGoalsContainer");
-        container.innerHTML = "";
-
-        personalGoalsData.forEach((goal) => {
-          const saved = personalStore[goal.id]?.saved || 0;
-          const remaining = Math.max(0, goal.total - saved);
-          const percent = (saved / goal.total) * 100;
-          const completed = saved >= goal.total;
-
-          const card = document.createElement("div");
-          card.className = "goal-card";
-          card.innerHTML = `
+    // ========== ОСНОВНОЙ РЕНДЕР ==========
+    function renderPersonalGoals() {
+        const container = document.getElementById('personalGoalsContainer');
+        container.innerHTML = '';
+        
+        personalGoalsData.forEach(goal => {
+            const saved = personalStore[goal.id]?.saved || 0;
+            const remaining = Math.max(0, goal.total - saved);
+            const percent = (saved / goal.total) * 100;
+            const completed = saved >= goal.total;
+            
+            const card = document.createElement('div');
+            card.className = 'goal-card';
+            card.innerHTML = `
                 <div class="goal-header">
                     <span class="goal-name">${goal.name}</span>
                     <div class="goal-stats">
@@ -747,31 +659,31 @@
                 </div>
                 <div class="amount-row">
                     <span>⏳ Осталось: ${formatCurrency(remaining)}</span>
-                    <span class="status-badge ${completed ? "completed" : "in-progress"}">${completed ? "✅ Достигнута" : "📌 В процессе"}</span>
+                    <span class="status-badge ${completed ? 'completed' : 'in-progress'}">${completed ? '✅ Достигнута' : '📌 В процессе'}</span>
                 </div>
                 <div class="add-payment">
                     <input type="number" id="amount-${goal.id}" placeholder="Сумма (₽)" step="1000" min="1">
-                    <button onclick="addPersonalPayment('${goal.id}', parseFloat(document.getElementById('amount-${goal.id}').value))">➕ Отложить</button>
-                    ${!completed ? "" : `<button onclick="if(confirm('Сбросить накопления для цели "${goal.name}"?')) { personalStore['${goal.id}'] = { saved: 0, history: [] }; saveToFirebase(); renderAll(); }" style="background:#ef4444;">🗑️ Сбросить цель</button>`}
+                    <button onclick="addPersonalPayment('${goal.id}')">➕ Отложить</button>
+                    ${completed ? `<button onclick="resetGoal('${goal.id}', '${goal.name}')" style="background:#ef4444;">🗑️ Сбросить цель</button>` : ''}
                 </div>
                 <div class="history-log">
                     ${renderHistory(personalStore[goal.id]?.history || [], goal.id, false)}
                 </div>
             `;
-          container.appendChild(card);
+            container.appendChild(card);
         });
-      }
-
-      function renderMortgage() {
-        const container = document.getElementById("mortgageContainer");
-        container.innerHTML = "";
+    }
+    
+    function renderMortgage() {
+        const container = document.getElementById('mortgageContainer');
+        container.innerHTML = '';
         const saved = mortgageStore.saved;
         const remaining = Math.max(0, mortgageGoal.total - saved);
         const percent = (saved / mortgageGoal.total) * 100;
         const completed = saved >= mortgageGoal.total;
-
-        const card = document.createElement("div");
-        card.className = "goal-card";
+        
+        const card = document.createElement('div');
+        card.className = 'goal-card';
         card.innerHTML = `
             <div class="goal-header">
                 <span class="goal-name">${mortgageGoal.name}</span>
@@ -788,125 +700,106 @@
             </div>
             <div class="amount-row">
                 <span>⏳ Осталось: ${formatCurrency(remaining)}</span>
-                <span class="status-badge ${completed ? "completed" : "in-progress"}">${completed ? "✅ Накоплен" : "🏦 Копим вместе"}</span>
+                <span class="status-badge ${completed ? 'completed' : 'in-progress'}">${completed ? '✅ Накоплен' : '🏦 Копим вместе'}</span>
             </div>
             <div class="add-payment">
                 <input type="number" id="mortgage-amount" placeholder="Сумма взноса (₽)" step="1000" min="1">
-                <button onclick="addMortgagePayment(parseFloat(document.getElementById('mortgage-amount').value))">➕ Внести отложение</button>
-                ${completed ? `<button onclick="if(confirm('Сбросить все накопления на ипотеку?')) { mortgageStore = { saved: 0, history: [] }; saveToFirebase(); renderAll(); }" style="background:#ef4444;">🗑️ Сбросить ипотеку</button>` : ""}
+                <button onclick="addMortgagePayment()">➕ Внести отложение</button>
+                ${completed ? `<button onclick="resetMortgage()" style="background:#ef4444;">🗑️ Сбросить ипотеку</button>` : ''}
             </div>
             <div class="history-log">
-                ${renderHistory(mortgageStore.history, "mortgage", true)}
+                ${renderHistory(mortgageStore.history, 'mortgage', true)}
             </div>
         `;
         container.appendChild(card);
-      }
-
-      function renderSummary() {
-        const totalPersonalSaved = personalGoalsData.reduce(
-          (sum, g) => sum + (personalStore[g.id]?.saved || 0),
-          0,
-        );
-        const totalPersonalNeed = personalGoalsData.reduce(
-          (sum, g) => sum + g.total,
-          0,
-        );
+    }
+    
+    function renderSummary() {
+        const totalPersonalSaved = personalGoalsData.reduce((sum, g) => sum + (personalStore[g.id]?.saved || 0), 0);
+        const totalPersonalNeed = personalGoalsData.reduce((sum, g) => sum + g.total, 0);
         const mortgageSaved = mortgageStore.saved;
         const totalSaved = totalPersonalSaved + mortgageSaved;
         const totalNeed = totalPersonalNeed + mortgageGoal.total;
-
+        
         const timeline = calculateRealisticTimeline();
         let html = `<div style="margin-bottom: 1rem; padding:0.8rem; background:#f8fafc; border-radius:1rem;">
-            <strong>💰 Общая копилка:</strong> ${formatCurrency(totalSaved)} из ${formatCurrency(totalNeed)} (${((totalSaved / totalNeed) * 100).toFixed(1)}%)<br>
-            <strong>📈 Личные цели выполнены на ${((totalPersonalSaved / totalPersonalNeed) * 100).toFixed(1)}%</strong><br>
+            <strong>💰 Общая копилка:</strong> ${formatCurrency(totalSaved)} из ${formatCurrency(totalNeed)} (${((totalSaved/totalNeed)*100).toFixed(1)}%)<br>
+            <strong>📈 Личные цели выполнены на ${((totalPersonalSaved/totalPersonalNeed)*100).toFixed(1)}%</strong><br>
             <strong>🏠 Ипотека:</strong> ${formatCurrency(mortgageSaved)} / ${formatCurrency(mortgageGoal.total)}
         </div>`;
-
+        
         html += `<div style="font-weight:600; margin: 1rem 0 0.5rem 0;">📅 План по датам (с сентября 2026, с учётом реальных отложений):</div>`;
         html += `<div style="display:flex; flex-direction:column; gap:0.4rem;">`;
         for (let stage of timeline) {
-          const statusIcon = stage.completed ? "✅" : "⏳";
-          const dateStr = stage.finishDate ? formatDate(stage.finishDate) : "—";
-          if (stage.completed) {
-            html += `<div>${statusIcon} <strong>${stage.name}</strong> — завершено (по плану до ${dateStr})</div>`;
-          } else {
-            const remText = stage.remaining
-              ? `, осталось ~${formatCurrency(stage.remaining)}`
-              : "";
-            html += `<div>${statusIcon} <strong>${stage.name}</strong> — ожидаемое завершение: ${dateStr}${remText} (при темпе ${stage.isMortgage ? "60k/мес" : "30k/мес"})</div>`;
-          }
+            const statusIcon = stage.completed ? '✅' : '⏳';
+            const dateStr = stage.finishDate ? formatDate(stage.finishDate) : '—';
+            if (stage.completed) {
+                html += `<div>${statusIcon} <strong>${stage.name}</strong> — завершено</div>`;
+            } else {
+                const remText = stage.remaining ? `, осталось ~${formatCurrency(stage.remaining)}` : '';
+                html += `<div>${statusIcon} <strong>${stage.name}</strong> — ожидаемое завершение: ${dateStr}${remText} (при темпе ${stage.isMortgage ? '60k/мес' : '30k/мес'})</div>`;
+            }
         }
         html += `</div>`;
-
-        if (timeline.length > 0 && !timeline[timeline.length - 1].completed) {
-          const last = timeline[timeline.length - 1];
-          html += `<div style="margin-top: 1rem; background: #e6f7f0; padding: 0.8rem; border-radius: 1rem;">
-            🎯 <strong>Финальная цель (ипотека) будет достигнута ~ ${formatDate(last.finishDate)}</strong><br>
-            🔄 При последовательном накоплении без изменения темпов.
-            </div>`;
-        }
-
-        document.getElementById("globalSummary").innerHTML = html;
-      }
-
-      function renderAll() {
+        
+        document.getElementById('globalSummary').innerHTML = html;
+    }
+    
+    function renderAll() {
         renderPersonalGoals();
         renderMortgage();
         renderSummary();
-      }
+    }
 
-      // ========== ГЛОБАЛЬНЫЙ СБРОС ==========
-      async function globalReset() {
-        if (
-          !confirm(
-            "ВНИМАНИЕ! Это удалит ВСЕ внесённые отложения по всем целям ДЛЯ ВСЕХ ПОЛЬЗОВАТЕЛЕЙ. Продолжить?",
-          )
-        )
-          return;
+    // ========== ГЛОБАЛЬНЫЙ СБРОС ==========
+    async function globalReset() {
+        if (!confirm('ВНИМАНИЕ! Это удалит ВСЕ внесённые отложения по всем целям ДЛЯ ВСЕХ ПОЛЬЗОВАТЕЛЕЙ. Продолжить?')) return;
         const newPersonal = {};
-        personalGoalsData.forEach((g) => {
-          newPersonal[g.id] = { saved: 0, history: [] };
-        });
+        personalGoalsData.forEach(g => { newPersonal[g.id] = { saved: 0, history: [] }; });
         personalStore = newPersonal;
         mortgageStore = { saved: 0, history: [] };
         await saveToFirebase();
         renderAll();
-      }
+    }
 
-      // ========== ИНИЦИАЛИЗАЦИЯ FIREBASE ==========
-      function initFirebase() {
-        if (typeof firebase === "undefined") {
-          console.error("Firebase SDK не загружен");
-          document.getElementById("syncStatus").innerHTML =
-            "❌ Ошибка загрузки Firebase";
-          document.getElementById("syncStatus").className = "sync-status error";
-          return false;
+    // ========== ИНИЦИАЛИЗАЦИЯ FIREBASE ==========
+    function initFirebase() {
+        if (typeof firebase === 'undefined') {
+            console.error('Firebase SDK не загружен');
+            document.getElementById('syncStatus').innerHTML = '❌ Ошибка загрузки Firebase';
+            document.getElementById('syncStatus').className = 'sync-status error';
+            return false;
         }
-        if (!firebase.apps.length) {
-          firebase.initializeApp(firebaseConfig);
+        
+        try {
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+            db = firebase.database();
+            
+            loadFromFirebase();
+            
+            // Слушаем изменения в реальном времени
+            db.ref('personalData').on('value', (snap) => {
+                if (snap.exists()) personalStore = snap.val();
+                renderAll();
+            });
+            db.ref('mortgageData').on('value', (snap) => {
+                if (snap.exists()) mortgageStore = snap.val();
+                renderAll();
+            });
+        } catch(e) {
+            console.error('Ошибка инициализации Firebase:', e);
+            document.getElementById('syncStatus').innerHTML = '❌ Ошибка подключения к Firebase';
+            document.getElementById('syncStatus').className = 'sync-status error';
         }
-        db = firebase.database();
-
-        loadFromFirebase();
-
-        // Слушаем изменения в реальном времени
-        db.ref("personalData").on("value", (snap) => {
-          if (snap.exists()) personalStore = snap.val();
-          renderAll();
-        });
-        db.ref("mortgageData").on("value", (snap) => {
-          if (snap.exists()) mortgageStore = snap.val();
-          renderAll();
-        });
-
+        
         return true;
-      }
+    }
 
-      // ========== ЗАПУСК ==========
-      document
-        .getElementById("globalReset")
-        .addEventListener("click", globalReset);
-      initFirebase();
-    </script>
-  </body>
+    // ========== ЗАПУСК ==========
+    document.getElementById('globalReset').addEventListener('click', globalReset);
+    initFirebase();
+</script>
+</body>
 </html>
